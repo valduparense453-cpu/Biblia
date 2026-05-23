@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Biblia de Jerusalén — App Interactiva</title>
+
+<!-- ══ PWA META TAGS ══ -->
+<meta name="application-name" content="Biblia de Jerusalén">
+<meta name="description" content="Tu compañero de lectura y estudio bíblico — Biblia de Jerusalén">
+<meta name="theme-color" content="#c9a84c">
+<meta name="mobile-web-app-capable" content="yes">
+
+<!-- ══ iOS / APPLE META TAGS ══ -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Biblia">
+<link rel="apple-touch-icon" href="icons/icon-152.png">
+<link rel="apple-touch-icon" sizes="72x72"   href="icons/icon-72.png">
+<link rel="apple-touch-icon" sizes="96x96"   href="icons/icon-96.png">
+<link rel="apple-touch-icon" sizes="128x128" href="icons/icon-128.png">
+<link rel="apple-touch-icon" sizes="144x144" href="icons/icon-144.png">
+<link rel="apple-touch-icon" sizes="152x152" href="icons/icon-152.png">
+<link rel="apple-touch-icon" sizes="192x192" href="icons/icon-192.png">
+
+<!-- ══ MANIFEST ══ -->
+<link rel="manifest" href="manifest.json">
+
+<!-- ══ FAVICON ══ -->
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="shortcut icon" href="icons/icon-192.png">
+
+<!-- ══ OPEN GRAPH (para compartir en redes) ══ -->
+<meta property="og:title" content="Biblia de Jerusalén — App Interactiva">
+<meta property="og:description" content="Lee, estudia y escucha radio cristiana. Trivia bíblica y más.">
+<meta property="og:image" content="icons/icon-512.png">
+<meta property="og:type" content="website">
+
+<!-- ══ iOS SPLASH SCREENS (opcional, mejora experiencia) ══ -->
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+/* ═══════════ TEMA OSCURO (default) ═══════════ */
+[data-theme="dark"]{
+  --gold:#c9a84c;--gold-l:#e8c97a;--gold-d:#8b6914;
+  --parch:#f5ead6;--parch2:#e8d5b0;
+  --ink:#1a0f00;--red:#8b1a1a;
+  --bg:#0d0800;--bg2:#1a1000;--bg3:#120c00;
+  --card-bg:rgba(255,255,255,.04);--card-br:rgba(201,168,76,.18);
+  --txt:#f5ead6;--txt2:#e8d5b0;--txt3:rgba(201,168,76,.5);
+  --hdr:linear-gradient(90deg,#0d0800,#1a1000);
+  --shadow:rgba(0,0,0,.8);
+}
+[data-theme="light"]{
+  --gold:#8b6914;--gold-l:#6b4f10;--gold-d:#5a400c;
+  --parch:#3d2b10;--parch2:#5a3e1a;
+  --ink:#fff8f0;--red:#c0392b;
+  --bg:#fdf6ec;--bg2:#f0e4cc;--bg3:#e8d5b0;
+  --card-bg:rgba(139,105,20,.07);--card-br:rgba(139,105,20,.2);
+  --txt:#2a1800;--txt2:#5a3e1a;--txt3:rgba(139,105,20,.5);
+  --hdr:linear-gradient(90deg,#e8d0a0,#f0e4cc);
+  --shadow:rgba(0,0,0,.2);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--txt);font-family:'EB Garamond',serif;transition:background .3s,color .3s;}
+
+/* Safe area para iPhone X+ con notch */
+body { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
+
+::-webkit-scrollbar{width:5px;}
+::-webkit-scrollbar-track{background:var(--bg);}
+::-webkit-scrollbar-thumb{background:rgba(201,168,76,.3);border-radius:3px;}
+
+/* ─ INSTALL BANNER ─ */
+#install-banner{display:none;position:fixed;bottom:70px;left:10px;right:10px;z-index:9000;
+  background:linear-gradient(135deg,#1a1000,#2a1800);border:1px solid var(--gold);
+  border-radius:14px;padding:13px 16px;box-shadow:0 8px 32px rgba(0,0,0,.7);
+  animation:slideUp .4s ease;}
+#install-banner.show{display:flex;align-items:center;gap:12px;}
+@keyframes slideUp{from{transform:translateY(20px);opacity:0}to{transform:translateY(0);opacity:1}}
+.ib-icon{font-size:1.8rem;flex-shrink:0;}
+.ib-text{flex:1;}
+.ib-text b{font-family:'Cinzel Decorative',serif;font-size:.75rem;color:var(--gold);display:block;margin-bottom:2px;}
+.ib-text span{font-size:.72rem;color:var(--txt2);}
+.ib-btn{background:linear-gradient(135deg,var(--gold-d),var(--gold));color:#1a0f00;border:none;
+  border-radius:20px;padding:7px 14px;font-family:'Cinzel Decorative',serif;font-size:.68rem;cursor:pointer;flex-shrink:0;}
+.ib-close{background:none;border:none;color:var(--txt3);cursor:pointer;font-size:1rem;flex-shrink:0;padding:0 3px;}
+
+/* ─ OFFLINE BADGE ─ */
+#offline-badge{display:none;position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:8000;
+  background:#8b1a1a;color:#ffdada;font-size:.68rem;padding:4px 14px;border-radius:20px;
+  font-family:'Lato',sans-serif;box-shadow:0 2px 12px rgba(0,0,0,.5);}
+#offline-badge.show{display:block;}
+
+/* ─ TOAST ─ */
+#toast-wrap{position:fixed;top:14px;right:14px;z-index:9999;display:flex;flex-direction:column;gap:7px;pointer-events:none;}
+.toast{background:var(--bg2);border:1px solid var(--gold);border-left:4px solid var(--gold);border-radius:8px;padding:10px 14px;max-width:290px;box-shadow:0 4px 18px var(--shadow);animation:tIn .4s,tOut .4s 4.6s forwards;pointer-events:all;cursor:pointer;}
+.toast b{font-family:'Cinzel Decorative',serif;font-size:.7rem;color:var(--gold);display:block;margin-bottom:2px;}
+.toast span{font-size:.8rem;line-height:1.4;color:var(--txt);}
+@keyframes tIn{from{transform:translateX(110%);opacity:0}to{transform:translateX(0);opacity:1}}
+@keyframes tOut{from{opacity:1}to{opacity:0;pointer-events:none}}
+
+/* ─ SPLASH ─ */
+#splash{position:fixed;inset:0;z-index:8888;background:radial-gradient(ellipse at 50% 30%,#2a1500,#0d0800);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;transition:opacity .8s;}
+#splash h1{font-family:'Cinzel Decorative',serif;font-size:clamp(1.2rem,5vw,2.3rem);color:var(--gold);text-align:center;text-shadow:0 0 40px rgba(201,168,76,.5);}
+#splash p{font-size:.9rem;color:#e8d5b0;font-style:italic;}
+.cross{font-size:3.2rem;animation:glow 2s infinite;}
+@keyframes glow{0%,100%{filter:drop-shadow(0 0 8px #c9a84c)}50%{filter:drop-shadow(0 0 24px #c9a84c)}}
+#splash-btn{padding:10px 32px;background:linear-gradient(135deg,#8b6914,#c9a84c);color:#1a0f00;border:none;border-radius:30px;font-family:'Cinzel Decorative',serif;font-size:.85rem;cursor:pointer;box-shadow:0 4px 20px rgba(201,168,76,.4);transition:.2s;}
+#splash-btn:hover{transform:scale(1.05);}
+
+/* ─ SHELL ─ */
+#app{display:flex;flex-direction:column;height:100%;}
+#header{height:50px;min-height:50px;background:var(--hdr);border-bottom:1px solid var(--card-br);display:flex;align-items:center;justify-content:space-between;padding:0 12px;gap:8px;}
+#header h1{font-family:'Cinzel Decorative',serif;font-size:clamp(.6rem,2.5vw,.88rem);color:var(--gold);white-space:nowrap;}
+.hdr-right{display:flex;align-items:center;gap:6px;flex-shrink:0;}
+.hdr-btn{background:none;border:1px solid var(--card-br);color:var(--gold);border-radius:20px;padding:3px 9px;font-size:.68rem;cursor:pointer;transition:.2s;white-space:nowrap;}
+.hdr-btn:hover{background:rgba(201,168,76,.15);}
+#prog-chip{font-size:.65rem;background:var(--card-bg);border:1px solid var(--card-br);color:var(--gold-l);border-radius:20px;padding:2px 8px;white-space:nowrap;}
+#theme-btn{background:none;border:1px solid var(--card-br);border-radius:20px;padding:3px 9px;font-size:.75rem;cursor:pointer;color:var(--gold);transition:.2s;}
+#theme-btn:hover{background:rgba(201,168,76,.15);}
+
+/* ─ TABS ─ */
+#content{flex:1;overflow:hidden;position:relative;}
+.tab-panel{position:absolute;inset:0;overflow-y:auto;display:none;padding:13px;}
+.tab-panel.active{display:block;}
+#tab-books{padding:0!important;}
+#tabs{height:62px;min-height:62px;background:var(--bg3);border-top:1px solid var(--card-br);display:flex;overflow-x:auto;scrollbar-width:none;}
+#tabs::-webkit-scrollbar{display:none;}
+.tab-btn{flex:1;min-width:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:none;border:none;cursor:pointer;color:var(--txt3);font-size:.56rem;font-family:'Lato',sans-serif;border-top:2px solid transparent;transition:.2s;padding:3px 1px;}
+.tab-btn .ti{font-size:1.28rem;}
+.tab-btn.active{color:var(--gold);border-top-color:var(--gold);background:rgba(201,168,76,.07);}
+
+/* ─ COMMON ─ */
+.sec{font-family:'Cinzel Decorative',serif;font-size:.8rem;color:var(--gold);margin:13px 0 8px;border-left:3px solid var(--gold);padding-left:8px;}
+.card{background:var(--card-bg);border:1px solid var(--card-br);border-radius:10px;padding:12px;margin-bottom:9px;}
+.orn{text-align:center;color:var(--card-br);font-size:1rem;margin:6px 0;letter-spacing:4px;}
+
+/* ─ HOME ─ */
+.banner{background:linear-gradient(135deg,var(--bg2),var(--bg3));border:1px solid rgba(201,168,76,.38);border-radius:12px;padding:16px;margin-bottom:13px;text-align:center;}
+[data-theme="light"] .banner{background:linear-gradient(135deg,#ede0c4,#f5e9d0);}
+.banner .bl{font-size:.65rem;color:var(--gold-d);text-transform:uppercase;letter-spacing:2px;margin-bottom:6px;}
+.banner .bv{font-size:1rem;font-style:italic;color:var(--txt);line-height:1.7;margin-bottom:6px;}
+.banner .br{font-size:.76rem;color:var(--gold);}
+.prog-wrap{background:rgba(255,255,255,.07);border-radius:30px;height:8px;overflow:hidden;margin-bottom:4px;}
+[data-theme="light"] .prog-wrap{background:rgba(0,0,0,.08);}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--gold-d),var(--gold));border-radius:30px;transition:width .8s;}
+.last-chip{display:inline-flex;align-items:center;gap:6px;background:var(--card-bg);border:1px solid var(--card-br);border-radius:20px;padding:5px 12px;cursor:pointer;font-size:.76rem;color:var(--gold-l);transition:.2s;margin-top:7px;}
+.last-chip:hover{background:rgba(201,168,76,.15);}
+.study-card{background:var(--card-bg);border:1px solid var(--card-br);border-radius:9px;padding:12px;margin-bottom:8px;cursor:pointer;transition:.2s;}
+.study-card:hover{border-color:var(--gold);transform:translateX(3px);}
+.study-card h4{font-family:'Cinzel Decorative',serif;font-size:.7rem;color:var(--gold);margin-bottom:4px;}
+.study-card p{font-size:.8rem;color:var(--txt2);line-height:1.5;}
+
+/* ─ BOOKS / UPLOAD ─ */
+.test-hdr{position:sticky;top:0;z-index:10;background:var(--bg3);padding:8px 13px 6px;border-bottom:1px solid var(--card-br);}
+.test-hdr h2{font-family:'Cinzel Decorative',serif;font-size:.73rem;color:var(--gold);}
+.books-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:6px;padding:10px 10px 3px;}
+.book-btn{background:var(--card-bg);border:1px solid var(--card-br);border-radius:7px;padding:8px 6px;text-align:center;cursor:pointer;transition:.2s;color:var(--txt);font-family:'EB Garamond',serif;font-size:.84rem;line-height:1.3;}
+.book-btn:hover{background:rgba(201,168,76,.12);border-color:var(--gold);}
+.book-btn.read{border-color:rgba(201,168,76,.5);background:rgba(201,168,76,.08);}
+.upload-zone{margin:12px;border:2px dashed var(--card-br);border-radius:12px;padding:18px 12px;text-align:center;background:var(--card-bg);cursor:pointer;transition:.3s;position:relative;overflow:hidden;}
+.upload-zone:hover,.upload-zone.drag{border-color:var(--gold);background:rgba(201,168,76,.1);}
+.upload-zone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
+.uz-icon{font-size:2rem;margin-bottom:7px;}
+.uz-title{font-family:'Cinzel Decorative',serif;font-size:.76rem;color:var(--gold);margin-bottom:3px;}
+.uz-sub{font-size:.7rem;color:var(--txt2);}
+.file-bar{margin:0 12px 9px;background:rgba(201,168,76,.1);border:1px solid rgba(201,168,76,.35);border-radius:8px;padding:9px 13px;display:none;align-items:center;gap:9px;font-size:.78rem;color:var(--gold-l);}
+.file-bar .fn{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;}
+.fc{background:none;border:none;color:var(--red);cursor:pointer;font-size:.9rem;padding:0 3px;}
+.toc-wrap{display:none;margin:0 12px 9px;}
+.toc-wrap .toc-lbl{font-family:'Cinzel Decorative',serif;font-size:.68rem;color:var(--gold);padding:5px 0 4px;}
+.toc-list{background:var(--card-bg);border:1px solid var(--card-br);border-radius:8px;max-height:150px;overflow-y:auto;}
+.toc-item{padding:7px 13px;font-size:.8rem;color:var(--txt2);cursor:pointer;border-bottom:1px solid var(--card-br);transition:.15s;}
+.toc-item:last-child{border-bottom:none;}
+.toc-item:hover{background:rgba(201,168,76,.1);color:var(--gold);}
+.toc-item.act{color:var(--gold);background:rgba(201,168,76,.08);}
+
+/* ─ READER ─ */
+#reader{position:fixed;inset:0;z-index:7000;background:var(--bg);display:none;flex-direction:column;}
+#reader.open{display:flex;}
+#rdr-hdr{background:var(--hdr);padding:10px 13px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--card-br);}
+#rdr-back{background:none;border:1px solid var(--card-br);color:var(--gold);border-radius:20px;padding:3px 10px;font-size:.76rem;cursor:pointer;}
+#rdr-title{font-family:'Cinzel Decorative',serif;color:var(--gold);font-size:.82rem;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.fsz{background:none;border:1px solid var(--card-br);color:var(--gold);border-radius:6px;width:28px;height:28px;cursor:pointer;font-size:.8rem;}
+#rdr-spin{text-align:center;padding:36px;color:var(--gold);font-style:italic;}
+#rdr-spin .sp{display:inline-block;width:26px;height:26px;border:3px solid rgba(201,168,76,.2);border-top-color:var(--gold);border-radius:50%;animation:spin .8s linear infinite;margin-bottom:8px;}
+@keyframes spin{to{transform:rotate(360deg)}}
+#rdr-body{flex:1;overflow-y:auto;padding:16px 20px;font-size:1rem;line-height:1.85;color:var(--txt);}
+#rdr-body h1,#rdr-body h2,#rdr-body h3{font-family:'Cinzel Decorative',serif;color:var(--gold);margin:1.2em 0 .4em;text-align:center;}
+#rdr-body h1{font-size:1rem;}#rdr-body h2{font-size:.9rem;}#rdr-body h3{font-size:.82rem;}
+#rdr-body p{margin-bottom:.8em;}
+.pdf-nav-bar{display:none;align-items:center;justify-content:center;gap:10px;padding:9px;background:var(--bg3);border-top:1px solid var(--card-br);}
+.pdf-nav-bar button{background:rgba(201,168,76,.15);border:1px solid var(--card-br);color:var(--gold);border-radius:6px;padding:5px 13px;cursor:pointer;font-size:.78rem;}
+.pdf-nav-bar span{font-size:.78rem;color:var(--txt2);}
+
+/* ─ STUDY ─ */
+.apikey-panel{background:rgba(26,58,92,.2);border:1px solid rgba(26,100,180,.35);border-radius:9px;padding:11px;margin-bottom:11px;}
+[data-theme="light"] .apikey-panel{background:rgba(200,220,255,.2);border-color:rgba(26,100,180,.3);}
+.apikey-panel summary{color:#7eb8e8;font-size:.78rem;cursor:pointer;font-family:'Lato',sans-serif;outline:none;}
+.apikey-panel p{font-size:.72rem;color:var(--txt2);margin:7px 0 5px;line-height:1.5;}
+.apikey-panel a{color:#7eb8e8;}
+.key-inp{width:100%;background:var(--card-bg);border:1px solid rgba(26,100,180,.4);border-radius:6px;padding:6px 8px;color:var(--txt);font-size:.78rem;outline:none;font-family:'Lato',sans-serif;margin-bottom:5px;}
+.key-save{padding:5px 14px;background:rgba(26,100,180,.4);border:1px solid rgba(26,100,180,.6);border-radius:6px;color:#7eb8e8;font-size:.72rem;cursor:pointer;}
+.ai-badge{display:inline-block;font-size:.63rem;border-radius:10px;padding:2px 8px;margin-bottom:9px;}
+.ai-on{background:rgba(26,100,26,.3);border:1px solid #4caf50;color:#a5d6a7;}
+.ai-off{background:rgba(100,26,26,.25);border:1px solid var(--red);color:#e8a0a0;}
+.topic-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:13px;}
+.topic-chip{background:var(--card-bg);border:1px solid var(--card-br);border-radius:8px;padding:7px;text-align:center;cursor:pointer;font-size:.75rem;color:var(--txt2);transition:.2s;}
+.topic-chip:hover{background:rgba(201,168,76,.13);border-color:var(--gold);color:var(--gold);}
+.study-row{display:flex;gap:6px;margin-bottom:13px;}
+#study-q{flex:1;background:var(--card-bg);border:1px solid var(--card-br);border-radius:8px;padding:8px;color:var(--txt);font-family:'EB Garamond',serif;font-size:.86rem;outline:none;resize:none;height:56px;}
+#study-btn{background:linear-gradient(135deg,var(--gold-d),var(--gold));color:#1a0f00;border:none;border-radius:8px;padding:0 13px;font-family:'Cinzel Decorative',serif;font-size:.66rem;cursor:pointer;min-width:56px;}
+#study-result{background:var(--card-bg);border:1px solid var(--card-br);border-radius:9px;padding:13px;min-height:78px;font-size:.86rem;color:var(--txt);line-height:1.8;white-space:pre-wrap;}
+.ai-typing::after{content:'▋';animation:blink .7s infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+
+/* ─ GAMES ─ */
+.gtabs{display:flex;gap:6px;margin-bottom:13px;flex-wrap:wrap;}
+.gtab{background:var(--card-bg);border:1px solid var(--card-br);border-radius:20px;padding:4px 12px;font-size:.75rem;color:var(--txt2);cursor:pointer;transition:.2s;}
+.gtab.active{background:rgba(201,168,76,.18);border-color:var(--gold);color:var(--gold);}
+.gpanel{display:none;}.gpanel.active{display:block;}
+.qscore{text-align:right;font-size:.74rem;color:var(--gold);margin-bottom:8px;}
+.qbadge{display:inline-block;font-size:.62rem;background:rgba(139,26,26,.3);border:1px solid var(--red);border-radius:10px;padding:2px 8px;color:#e8a0a0;margin-bottom:7px;}
+.qtext{font-size:.91rem;color:var(--txt);line-height:1.6;margin-bottom:12px;}
+.qopts{display:flex;flex-direction:column;gap:6px;}
+.qopt{background:var(--card-bg);border:1px solid var(--card-br);border-radius:8px;padding:8px 12px;cursor:pointer;font-size:.84rem;color:var(--txt);transition:.2s;text-align:left;}
+.qopt:hover:not(.dis){background:rgba(201,168,76,.1);border-color:var(--gold);}
+.qopt.ok2{background:rgba(26,100,26,.3);border-color:#4caf50;color:#a5d6a7;}
+.qopt.no2{background:rgba(100,26,26,.3);border-color:#f44336;color:#ef9a9a;}
+.qopt.dis{pointer-events:none;}
+.qexp{margin-top:10px;padding:10px;background:rgba(201,168,76,.07);border-left:3px solid var(--gold);border-radius:0 8px 8px 0;font-size:.79rem;color:var(--txt2);line-height:1.6;display:none;}
+.qnext{margin-top:12px;width:100%;background:linear-gradient(135deg,var(--gold-d),var(--gold));color:#1a0f00;border:none;border-radius:8px;padding:9px;font-family:'Cinzel Decorative',serif;font-size:.74rem;cursor:pointer;display:none;}
+.vf-btns{display:flex;gap:10px;margin-top:4px;}
+.vf-btn{flex:1;padding:10px;border:none;border-radius:8px;font-family:'Cinzel Decorative',serif;font-size:.76rem;cursor:pointer;transition:.2s;}
+.vf-btn:hover:not(.dis){filter:brightness(1.15);}
+.vf-btn.dis{pointer-events:none;opacity:.5;}
+#vf-t{background:rgba(26,100,26,.3);border:1px solid #4caf50;color:#a5d6a7;}
+#vf-f{background:rgba(100,26,26,.3);border:1px solid #f44336;color:#ef9a9a;}
+.vf-fb{margin-top:10px;padding:10px;border-radius:8px;font-size:.82rem;line-height:1.5;display:none;}
+.vf-fb.ok{background:rgba(26,100,26,.25);border:1px solid #4caf50;color:#a5d6a7;}
+.vf-fb.no{background:rgba(100,26,26,.25);border:1px solid #f44336;color:#ef9a9a;}
+#cw-wrap{overflow-x:auto;padding-bottom:6px;}
+#cw-grid{display:inline-grid;border:2px solid var(--card-br);}
+.cc{width:28px;height:28px;background:var(--card-bg);border:1px solid var(--card-br);display:flex;align-items:center;justify-content:center;position:relative;}
+.cc.blk{background:var(--bg);border-color:var(--bg);}
+[data-theme="light"] .cc.blk{background:#2a1800;border-color:#2a1800;}
+.cc input{position:absolute;inset:0;background:transparent;border:none;outline:none;text-align:center;font-size:.88rem;color:var(--txt);font-family:'EB Garamond',serif;text-transform:uppercase;font-weight:600;}
+.cc .cn{position:absolute;top:1px;left:2px;font-size:.38rem;color:var(--gold);line-height:1;font-family:'Lato',sans-serif;}
+.cc.ok2 input{color:#a5d6a7;}.cc.no2 input{color:#ef9a9a;}
+.cw-clues{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-top:7px;}
+.cw-clues h4{font-family:'Cinzel Decorative',serif;font-size:.68rem;color:var(--gold);margin-bottom:6px;}
+.cw-clue{font-size:.74rem;color:var(--txt2);margin-bottom:5px;line-height:1.4;}
+.cw-clue b{color:var(--gold);}
+.cm-inp{width:100%;background:var(--card-bg);border:1px solid var(--card-br);border-radius:6px;padding:7px;color:var(--txt);font-family:'EB Garamond',serif;font-size:.84rem;outline:none;margin-bottom:6px;}
+textarea.cm-inp{height:72px;resize:none;}
+.cm-save{padding:7px 16px;background:linear-gradient(135deg,var(--gold-d),var(--gold));color:#1a0f00;border:none;border-radius:6px;font-family:'Cinzel Decorative',serif;font-size:.68rem;cursor:pointer;}
+.ci{background:var(--card-bg);border-left:3px solid var(--gold-d);border-radius:0 8px 8px 0;padding:8px 10px;margin-bottom:6px;}
+.ci .cr{font-size:.66rem;color:var(--gold);margin-bottom:2px;}
+.ci .ct{font-size:.82rem;color:var(--txt);line-height:1.5;}
+.ci .cd{font-size:.64rem;color:var(--txt3);margin-top:2px;}
+.ci-del{float:right;background:none;border:none;color:var(--red);cursor:pointer;font-size:.76rem;}
+.gen-btn{width:100%;margin-top:8px;padding:8px;background:rgba(201,168,76,.1);border:1px solid var(--card-br);border-radius:8px;color:var(--gold);font-family:'Cinzel Decorative',serif;font-size:.68rem;cursor:pointer;transition:.2s;}
+.gen-btn:hover{background:rgba(201,168,76,.2);}
+
+/* ─ RADIO ─ */
+#tab-radio{padding:13px;}
+.radio-search-wrap{display:flex;gap:7px;margin-bottom:13px;}
+#radio-search{flex:1;background:var(--card-bg);border:1px solid var(--card-br);border-radius:8px;padding:8px 12px;color:var(--txt);font-family:'Lato',sans-serif;font-size:.84rem;outline:none;}
+.radio-section{margin-bottom:14px;}
+.radio-section h3{font-family:'Cinzel Decorative',serif;font-size:.75rem;color:var(--gold);margin-bottom:9px;border-left:3px solid var(--gold);padding-left:8px;}
+.radio-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:9px;}
+.radio-card{background:var(--card-bg);border:1px solid var(--card-br);border-radius:11px;padding:12px 10px;text-align:center;cursor:pointer;transition:.25s;position:relative;}
+.radio-card:hover{border-color:var(--gold);transform:translateY(-2px);box-shadow:0 4px 14px var(--shadow);}
+.radio-card.playing{border-color:var(--gold);background:rgba(201,168,76,.1);box-shadow:0 0 14px rgba(201,168,76,.25);}
+.rc-logo-fallback{width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,var(--gold-d),var(--gold));display:flex;align-items:center;justify-content:center;margin:0 auto 8px;font-size:1.4rem;}
+.radio-card .rc-name{font-family:'Cinzel Decorative',serif;font-size:.68rem;color:var(--gold);margin-bottom:2px;line-height:1.3;}
+.radio-card .rc-loc{font-size:.64rem;color:var(--txt2);}
+.radio-card .rc-play{font-size:.65rem;color:var(--txt3);margin-top:4px;}
+.radio-card.playing .rc-play{color:#a5d6a7;}
+.equalizer{display:none;align-items:flex-end;justify-content:center;gap:2px;height:14px;margin-top:4px;}
+.radio-card.playing .equalizer{display:flex;}
+.eq-bar{width:3px;background:var(--gold);border-radius:2px;animation:eq 0.8s ease-in-out infinite;}
+.eq-bar:nth-child(1){height:6px;animation-delay:0s;}
+.eq-bar:nth-child(2){height:10px;animation-delay:.15s;}
+.eq-bar:nth-child(3){height:14px;animation-delay:.3s;}
+.eq-bar:nth-child(4){height:8px;animation-delay:.45s;}
+.eq-bar:nth-child(5){height:11px;animation-delay:.1s;}
+@keyframes eq{0%,100%{transform:scaleY(.4)}50%{transform:scaleY(1)}}
+#player-bar{position:fixed;bottom:62px;left:0;right:0;z-index:6000;background:var(--bg3);border-top:1px solid var(--card-br);padding:8px 13px;display:none;align-items:center;gap:10px;}
+#player-bar.visible{display:flex;}
+#pb-logo{width:36px;height:36px;border-radius:50%;background:var(--bg2);border:1px solid var(--card-br);font-size:1.1rem;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+#pb-info{flex:1;overflow:hidden;}
+#pb-name{font-family:'Cinzel Decorative',serif;font-size:.72rem;color:var(--gold);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#pb-status{font-size:.64rem;color:var(--txt2);}
+#pb-stop{background:rgba(201,168,76,.2);border:1px solid var(--card-br);color:var(--gold);border-radius:20px;padding:4px 13px;font-size:.7rem;cursor:pointer;flex-shrink:0;}
+#pb-vol{width:70px;accent-color:var(--gold);}
+#hidden-audio{display:none;}
+.tab-panel{padding-bottom:13px;}
+</style>
+</head>
+<body>
+
+<!-- ══ INSTALL BANNER (PWA) ══ -->
+<div id="install-banner">
+  <span class="ib-icon">✝</span>
+  <div class="ib-text">
+    <b>Instalar App Gratis</b>
+    <span>Sin App Store · funciona sin internet</span>
+  </div>
+  <button class="ib-btn" onclick="installPWA()">Instalar</button>
+  <button class="ib-close" onclick="dismissInstall()">✕</button>
+</div>
+
+<!-- ══ OFFLINE BADGE ══ -->
+<div id="offline-badge">📵 Sin conexión — modo offline</div>
+
+<div id="splash">
+  <div class="cross">✝</div>
+  <h1>Biblia de Jerusalén</h1>
+  <p>Tu compañero de lectura y estudio bíblico</p>
+  <button id="splash-btn" onclick="closeSplash()">Comenzar ✦</button>
+</div>
+
+<div id="toast-wrap"></div>
+<audio id="hidden-audio" preload="none"></audio>
+
+<!-- READER -->
+<div id="reader">
+  <div id="rdr-hdr">
+    <button id="rdr-back" onclick="closeReader()">← Atrás</button>
+    <span id="rdr-title">Libro</span>
+    <div style="display:flex;gap:5px;">
+      <button class="fsz" onclick="chgFont(-1)">A−</button>
+      <button class="fsz" onclick="chgFont(1)">A+</button>
+    </div>
+    <button onclick="markCurrentRead()" style="background:linear-gradient(135deg,var(--gold-d),var(--gold));color:#1a0f00;border:none;border-radius:20px;padding:3px 11px;font-family:'Cinzel Decorative',serif;font-size:.6rem;cursor:pointer;white-space:nowrap;">✓ Leído</button>
+  </div>
+  <div id="rdr-spin" style="display:none;"><div class="sp"></div><div>Cargando…</div></div>
+  <div id="rdr-body"></div>
+  <div class="pdf-nav-bar" id="pdf-nav">
+    <button onclick="pdfPrev()">← Ant.</button>
+    <span id="pdf-info">Pág 1</span>
+    <button onclick="pdfNext()">Sig. →</button>
+  </div>
+</div>
+
+<!-- PLAYER BAR -->
+<div id="player-bar">
+  <div id="pb-logo">📻</div>
+  <div id="pb-info">
+    <div id="pb-name">—</div>
+    <div id="pb-status">En vivo</div>
+  </div>
+  <input id="pb-vol" type="range" min="0" max="1" step="0.05" value="0.8" oninput="setVol(this.value)">
+  <button id="pb-stop" onclick="stopRadio()">⏹ Detener</button>
+</div>
+
+<div id="app">
+  <div id="header">
+    <h1>✝ Biblia de Jerusalén</h1>
+    <div class="hdr-right">
+      <button id="theme-btn" onclick="toggleTheme()">☀️</button>
+      <button class="hdr-btn" onclick="toggleNotif()">🔔 <span id="notif-lbl">Notif.</span></button>
+      <span id="prog-chip">0%</span>
+    </div>
+  </div>
+
+  <div id="content">
+    <!-- ══ INICIO ══ -->
+    <div id="tab-home" class="tab-panel active">
+      <div class="banner">
+        <div class="bl">✦ Versículo del Día ✦</div>
+        <div class="bv" id="dv-text">…</div>
+        <div class="br"  id="dv-ref"></div>
+      </div>
+      <div class="orn">✦ ✦ ✦</div>
+      <div class="card">
+        <h3 style="font-size:.82rem;color:var(--gold-l);margin-bottom:8px;">📖 Mi Progreso</h3>
+        <div class="prog-wrap"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
+        <div style="font-size:.68rem;color:var(--txt2);margin-top:3px;" id="prog-txt">0 de 73 libros</div>
+        <div class="last-chip" onclick="goToLastRead()">🔖 Continuar: <b id="last-lbl">Ninguno</b></div>
+      </div>
+      <div class="sec">📚 Estudios del Día</div>
+      <div id="home-studies"></div>
+      <div class="sec">⏰ Recordatorios</div>
+      <div id="remind-display" class="card" style="font-size:.8rem;color:var(--txt2);">🔕 Sin recordatorios activos.</div>
+      <div class="orn" style="margin-bottom:13px;">✦ ✦ ✦</div>
+    </div>
+
+    <!-- ══ LIBROS ══ -->
+    <div id="tab-books" class="tab-panel">
+      <div id="upload-zone" class="upload-zone"
+           ondragover="event.preventDefault();this.classList.add('drag')"
+           ondragleave="this.classList.remove('drag')"
+           ondrop="onDrop(event)">
+        <input type="file" id="file-input" accept=".epub,.pdf" onchange="onFileSelect(event)">
+        <div class="uz-icon">📂</div>
+        <div class="uz-title">Cargar tu Biblia</div>
+        <div class="uz-sub">Toca aquí · arrastra <b>.epub</b> o <b>.pdf</b></div>
+      </div>
+      <div class="file-bar" id="file-bar">
+        <span>📖</span>
+        <span class="fn" id="file-name">archivo.epub</span>
+        <button class="fc" onclick="clearFile()">✕</button>
+      </div>
+      <div class="toc-wrap" id="toc-wrap">
+        <div class="toc-lbl">📑 Índice del archivo</div>
+        <div class="toc-list" id="toc-list"></div>
+      </div>
+      <div class="test-hdr"><h2>📜 Antiguo Testamento — 46 libros</h2></div>
+      <div class="books-grid" id="at-grid"></div>
+      <div class="test-hdr" style="margin-top:5px;"><h2>✝ Nuevo Testamento — 27 libros</h2></div>
+      <div class="books-grid" id="nt-grid"></div>
+      <div style="height:13px"></div>
+    </div>
+
+    <!-- ══ ESTUDIO ══ -->
+    <div id="tab-study" class="tab-panel">
+      <details class="apikey-panel">
+        <summary>🔑 API Key de Anthropic (para IA)</summary>
+        <p>Sin key → banco local. Con tu key activas estudios generativos.<br>
+        Obtén la tuya en <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a></p>
+        <input id="apikey-input" class="key-inp" type="password" placeholder="sk-ant-api03-…" />
+        <button class="key-save" onclick="saveKey(0)">Guardar ✦</button>
+      </details>
+      <div id="ai-badge"></div>
+      <div class="sec">🤖 Estudio Bíblico</div>
+      <p style="font-size:.76rem;color:var(--txt2);margin-bottom:10px;">Elige un tema o escribe tu pregunta</p>
+      <div class="topic-grid" id="topic-grid"></div>
+      <div style="margin-bottom:8px;font-size:.74rem;color:var(--txt3);">O escribe tu pregunta:</div>
+      <div class="study-row">
+        <textarea id="study-q" placeholder="¿Qué significa la gracia en la Biblia?"></textarea>
+        <button id="study-btn" onclick="runStudy()">✦ Ir</button>
+      </div>
+      <div id="study-result"><span style="color:var(--txt3);font-style:italic;">El estudio aparecerá aquí…</span></div>
+    </div>
+
+    <!-- ══ JUEGOS ══ -->
+    <div id="tab-games" class="tab-panel">
+      <details class="apikey-panel" style="margin-bottom:11px;">
+        <summary>🔑 API Key para preguntas con IA</summary>
+        <p>Sin key → banco local (35 trivia + 25 V/F + 4 crucigramas).</p>
+        <input id="apikey-input2" class="key-inp" type="password" placeholder="sk-ant-api03-…" />
+        <button class="key-save" onclick="saveKey(1)">Guardar ✦</button>
+      </details>
+      <div class="gtabs">
+        <button class="gtab active" onclick="gTab('quiz',this)">❓ Trivia</button>
+        <button class="gtab" onclick="gTab('vf',this)">✅ V/F</button>
+        <button class="gtab" onclick="gTab('cw',this)">⬛ Crucigrama</button>
+        <button class="gtab" onclick="gTab('cm',this)">💬 Notas</button>
+      </div>
+      <div class="gpanel active" id="gp-quiz">
+        <div class="qscore">Puntaje: <span id="qs">0</span>/<span id="qt">0</span></div>
+        <div class="card">
+          <div class="qbadge">Selección única</div>
+          <div class="qtext" id="qq">Presiona "Nueva pregunta" para comenzar</div>
+          <div class="qopts" id="qo"></div>
+          <div class="qexp"  id="qe"></div>
+          <button class="qnext" id="qnext" onclick="nextQ()">Siguiente →</button>
+        </div>
+        <button class="gen-btn" onclick="loadQ()">🎲 Nueva Pregunta</button>
+      </div>
+      <div class="gpanel" id="gp-vf">
+        <div class="qscore">V/F: <span id="vfs">0</span>/<span id="vft">0</span></div>
+        <div class="card">
+          <div class="qtext" id="vfq">Presiona "Nueva afirmación" para comenzar</div>
+          <div class="vf-btns">
+            <button class="vf-btn" id="vf-t" onclick="ansVF(true)">✓ Verdadero</button>
+            <button class="vf-btn" id="vf-f" onclick="ansVF(false)">✗ Falso</button>
+          </div>
+          <div class="vf-fb" id="vffb"></div>
+          <button class="qnext" id="vfnxt" onclick="loadVF()">Siguiente →</button>
+        </div>
+        <button class="gen-btn" onclick="loadVF()">🎲 Nueva Afirmación</button>
+      </div>
+      <div class="gpanel" id="gp-cw">
+        <div id="cw-wrap"><div id="cw-grid" style="padding:13px;color:var(--gold);font-style:italic;">Presiona "Nuevo crucigrama"</div></div>
+        <div class="cw-clues" id="cw-clues"></div>
+        <button onclick="checkCW()" style="width:100%;margin-top:9px;padding:9px;background:linear-gradient(135deg,var(--gold-d),var(--gold));color:#1a0f00;border:none;border-radius:8px;font-family:'Cinzel Decorative',serif;font-size:.72rem;cursor:pointer;">Verificar</button>
+        <button class="gen-btn" onclick="buildCW()">🔄 Nuevo crucigrama</button>
+        <div id="cw-res" style="margin-top:8px;text-align:center;font-size:.86rem;font-style:italic;"></div>
+      </div>
+      <div class="gpanel" id="gp-cm">
+        <div class="card">
+          <h4 style="font-family:'Cinzel Decorative',serif;font-size:.7rem;color:var(--gold);margin-bottom:8px;">💬 Nueva Reflexión</h4>
+          <input class="cm-inp" id="cm-ref" placeholder="Referencia (ej: Juan 3:16)" />
+          <textarea class="cm-inp" id="cm-txt" placeholder="Escribe tu reflexión…"></textarea>
+          <button class="cm-save" onclick="saveComment()">Guardar ✦</button>
+        </div>
+        <div class="sec" style="margin-top:3px;">Mis Comentarios</div>
+        <div id="cm-list"></div>
+      </div>
+    </div>
+
+    <!-- ══ RADIO ══ -->
+    <div id="tab-radio" class="tab-panel">
+      <div class="sec" style="margin-top:0;">📻 Emisoras Cristianas en Vivo</div>
+      <div class="radio-search-wrap">
+        <input id="radio-search" type="search" placeholder="Buscar emisora…" oninput="filterRadio(this.value)">
+      </div>
+      <div id="radio-container"></div>
+      <div class="sec">➕ Agregar Emisora</div>
+      <div class="card">
+        <input class="cm-inp" id="r-name"  placeholder="Nombre de la emisora" />
+        <input class="cm-inp" id="r-url"   placeholder="URL del stream (https://…)" />
+        <input class="cm-inp" id="r-loc"   placeholder="Ciudad / País" />
+        <input class="cm-inp" id="r-emoji" placeholder="Emoji (ej: 🎵)" />
+        <button class="cm-save" onclick="addCustomRadio()" style="margin-top:2px;">Agregar ✦</button>
+      </div>
+    </div>
+  </div>
+
+  <nav id="tabs">
+    <button class="tab-btn active" onclick="sTab('home',this)"><span class="ti">🏠</span>Inicio</button>
+    <button class="tab-btn" onclick="sTab('books',this)"><span class="ti">📖</span>Libros</button>
+    <button class="tab-btn" onclick="sTab('study',this)"><span class="ti">🤖</span>Estudio</button>
+    <button class="tab-btn" onclick="sTab('games',this)"><span class="ti">🎮</span>Juegos</button>
+    <button class="tab-btn" onclick="sTab('radio',this)"><span class="ti">📻</span>Radio</button>
+  </nav>
+</div>
+<script>
+/* ══════════════════════ DATOS ══════════════════════ */
+const AT=["Génesis","Éxodo","Levítico","Números","Deuteronomio","Josué","Jueces","Rut","1 Samuel","2 Samuel","1 Reyes","2 Reyes","1 Crónicas","2 Crónicas","Esdras","Nehemías","Tobías","Judit","Ester","1 Macabeos","2 Macabeos","Job","Salmos","Proverbios","Eclesiastés","Cantar de los Cantares","Sabiduría","Eclesiástico","Isaías","Jeremías","Lamentaciones","Baruch","Ezequiel","Daniel","Oseas","Joel","Amós","Abdías","Jonás","Miqueas","Nahum","Habacuc","Sofonías","Hageo","Zacarías","Malaquías"];
+const NT=["Mateo","Marcos","Lucas","Juan","Hechos de los Apóstoles","Romanos","1 Corintios","2 Corintios","Gálatas","Efesios","Filipenses","Colosenses","1 Tesalonicenses","2 Tesalonicenses","1 Timoteo","2 Timoteo","Tito","Filemón","Hebreos","Santiago","1 Pedro","2 Pedro","1 Juan","2 Juan","3 Juan","Judas","Apocalipsis"];
+const VERSES=[{v:"Porque tanto amó Dios al mundo que dio a su Hijo unigénito.",r:"Juan 3:16"},{v:"Confía en el Señor de todo corazón y no te apoyes en tu propia prudencia.",r:"Proverbios 3:5"},{v:"Todo lo puedo en Cristo que me fortalece.",r:"Filipenses 4:13"},{v:"El Señor es mi pastor; nada me faltará.",r:"Salmos 23:1"},{v:"Buscad primero el reino de Dios y su justicia.",r:"Mateo 6:33"},{v:"La fe es la certeza de lo que se espera, la convicción de lo que no se ve.",r:"Hebreos 11:1"},{v:"Pedid y se os dará; buscad y hallaréis; llamad y se os abrirá.",r:"Mateo 7:7"},{v:"El amor es paciente, es bondadoso.",r:"1 Corintios 13:4"},{v:"Jesús le dijo: Yo soy el camino, y la verdad, y la vida.",r:"Juan 14:6"},{v:"Lámpara es a mis pies tu palabra, y lumbrera a mi camino.",r:"Salmos 119:105"},{v:"Venid a mí todos los que estáis cansados y agobiados.",r:"Mateo 11:28"},{v:"En el principio creó Dios los cielos y la tierra.",r:"Génesis 1:1"},{v:"Sé fuerte y valiente. No temas ni te desalientes.",r:"Josué 1:9"},{v:"Dios es amor, y el que permanece en amor permanece en Dios.",r:"1 Juan 4:16"},{v:"Estén siempre alegres, oren sin cesar, den gracias a Dios.",r:"1 Tesalonicenses 5:16-18"},{v:"Y sabemos que a los que aman a Dios todas las cosas les ayudan a bien.",r:"Romanos 8:28"},{v:"Crea en mí, oh Dios, un corazón limpio.",r:"Salmos 51:10"},{v:"No se amolden al mundo actual, sino sean transformados.",r:"Romanos 12:2"},{v:"Los que esperan en el Señor tendrán nuevas fuerzas.",r:"Isaías 40:31"},{v:"El temor del Señor es el principio de la sabiduría.",r:"Proverbios 9:10"},{v:"Dichosos los pobres en espíritu, porque de ellos es el reino de los cielos.",r:"Mateo 5:3"},{v:"Sé fiel hasta la muerte, y yo te daré la corona de la vida.",r:"Apocalipsis 2:10"},{v:"Por nada estéis angustiados; en toda ocasión con oración y súplica.",r:"Filipenses 4:6"},{v:"Yo soy el Alfa y la Omega, el primero y el último.",r:"Apocalipsis 22:13"},{v:"Honra a tu padre y a tu madre.",r:"Éxodo 20:12"}];
+const RADIO_DEFAULT=[{cat:"Colombia",list:[{n:"Bethel Radio",loc:"Colombia",url:"https://streaming.radioefm.com/8022/stream",em:"🇨🇴"},{n:"Ondas de Luz",loc:"Bogotá",url:"https://stream.zeno.fm/ondasdeluz",em:"✨"},{n:"Radio Nuevo Tiempo",loc:"Colombia",url:"https://stream.nuevotiempo.com/ntn",em:"⏰"},{n:"Amor Stereo",loc:"Colombia",url:"https://stream.zeno.fm/amorstereo",em:"❤️"},{n:"Cristal Stereo",loc:"Colombia",url:"https://stream.zeno.fm/cristalstereo",em:"💎"}]},{cat:"Latinoamérica",list:[{n:"Radio Visión Cristiana",loc:"Nueva York/Latino",url:"https://streaming.rvci.net/rvci",em:"👁️"},{n:"Radio Faro del Caribe",loc:"Costa Rica",url:"https://farodelcaribe.stream/stream",em:"🏖️"},{n:"La Nueva 99.3",loc:"Venezuela",url:"https://stream.zeno.fm/lanueva993",em:"🇻🇪"},{n:"Radio Vida",loc:"Argentina",url:"https://radiovida.com.ar/stream",em:"🇦🇷"},{n:"Alabanza Stereo",loc:"Guatemala",url:"https://stream.zeno.fm/alabanzastereo",em:"🎶"}]},{cat:"Internacional",list:[{n:"WAFG 90.3 Praise",loc:"Florida, USA",url:"https://ice9.securenetsystems.net/WAFG",em:"🇺🇸"},{n:"Radio Transworld",loc:"Internacional",url:"https://twrrtmp.streams.radio/twr_spanish_64k",em:"🌍"},{n:"KCBI 90.9",loc:"Dallas, USA",url:"https://kcbi.streamguys1.com/live",em:"✝️"},{n:"Radio Esperanza",loc:"Chile/Int'l",url:"https://stream.zeno.fm/radioesperanza",em:"🌿"}]}];
+const QUIZ_BANK=[{q:"¿Cuántos libros tiene la Biblia católica?",ops:["66","72","73","80"],c:2,e:"La Biblia católica tiene 73 libros: 46 del AT y 27 del NT."},{q:"¿Quién construyó el arca según Génesis?",ops:["Abraham","Moisés","Noé","David"],c:2,e:"Noé construyó el arca por mandato de Dios (Génesis 6-9)."},{q:"¿En qué monte recibió Moisés los Diez Mandamientos?",ops:["Carmelo","Sinaí","Olivos","Tabor"],c:1,e:"Moisés recibió los mandamientos en el Monte Sinaí."},{q:"¿Cuántos evangelios hay en el NT?",ops:["3","4","5","6"],c:1,e:"Los cuatro evangelios son: Mateo, Marcos, Lucas y Juan."},{q:"¿En qué ciudad nació Jesús?",ops:["Nazaret","Belén","Cafarnaún","Jerusalén"],c:1,e:"Jesús nació en Belén de Judá (Mt 2:1)."},{q:"¿Cuántos apóstoles eligió Jesús?",ops:["7","10","12","14"],c:2,e:"Jesús eligió 12 apóstoles."},{q:"¿Quién traicionó a Jesús?",ops:["Pedro","Tomás","Judas Iscariote","Juan"],c:2,e:"Judas Iscariote lo traicionó por 30 monedas de plata."},{q:"¿Cuántos salmos hay en la Biblia?",ops:["100","120","150","175"],c:2,e:"El libro de Salmos tiene 150 poemas."},{q:"¿Quién escribió más cartas del NT?",ops:["Pedro","Juan","Santiago","Pablo"],c:3,e:"Pablo escribió 13-14 cartas del NT."},{q:"¿Cuál es el libro más largo de la Biblia?",ops:["Génesis","Isaías","Salmos","Jeremías"],c:2,e:"Los Salmos con 150 capítulos es el libro más largo."},{q:"¿Rey famoso por su sabiduría?",ops:["David","Salomón","Saúl","Ezequías"],c:1,e:"Salomón recibió sabiduría de Dios (1 Reyes 3:12)."},{q:"¿Qué profeta fue tragado por un pez?",ops:["Elías","Isaías","Jonás","Amós"],c:2,e:"Jonás fue tragado por un gran pez al huir de Dios."},{q:"¿Quién mató al gigante Goliat?",ops:["Saúl","Joab","Sansón","David"],c:3,e:"David derrotó a Goliat con una honda (1 Samuel 17)."},{q:"¿En qué río fue bautizado Jesús?",ops:["Jordán","Éufrates","Nilo","Genesaret"],c:0,e:"Juan el Bautista bautizó a Jesús en el río Jordán."},{q:"¿Versículo más corto de la Biblia?",ops:["Gen 1:1","Jn 11:35","Sal 23:1","Ex 3:5"],c:1,e:"'Jesús lloró' (Juan 11:35) es el versículo más corto."},{q:"¿Cuántos días ayunó Jesús en el desierto?",ops:["20","30","40","50"],c:2,e:"Jesús ayunó 40 días y 40 noches (Mt 4:2)."},{q:"¿Primer milagro de Jesús?",ops:["Curó al ciego","Caminó sobre el agua","Agua en vino","Resucitó a Lázaro"],c:2,e:"Convirtió agua en vino en Caná de Galilea (Juan 2)."},{q:"¿Cuántas plagas envió Dios sobre Egipto?",ops:["7","8","10","12"],c:2,e:"Dios envió 10 plagas sobre Egipto (Éxodo 7-12)."},{q:"¿Quién escribió el Apocalipsis?",ops:["Pablo","Pedro","Lucas","Juan"],c:3,e:"Juan lo escribió en la isla de Patmos."},{q:"¿Primer rey de Israel?",ops:["David","Salomón","Saúl","Samuel"],c:2,e:"Saúl fue ungido primer rey por Samuel (1 Sam 10)."}];
+const VF_BANK=[{a:"Moisés fue el autor del libro de los Salmos.",v:false,e:"David es el principal autor de los Salmos."},{a:"Jesús fue crucificado en el monte Gólgota.",v:true,e:"Gólgota, 'lugar de la calavera', fue donde crucificaron a Jesús."},{a:"El libro de Job pertenece al Nuevo Testamento.",v:false,e:"Job pertenece al AT, dentro de los libros sapienciales."},{a:"Pablo era fabricante de tiendas.",v:true,e:"Pablo era tentero y ejerció ese oficio en su misión (Hechos 18:3)."},{a:"Juan 1:1 comienza con 'En el principio era la Palabra'.",v:true,e:"'En el principio era la Palabra, y la Palabra estaba con Dios.'"},{a:"El diluvio duró exactamente 7 días.",v:false,e:"Las lluvias duraron 40 días y 40 noches (Génesis 7)."},{a:"Lázaro fue resucitado por Pedro.",v:false,e:"Fue Jesús quien resucitó a Lázaro (Juan 11:43-44)."},{a:"Génesis describe la Torre de Babel.",v:true,e:"Génesis 11 narra la Torre de Babel y la confusión de lenguas."},{a:"Tomás creyó en la resurrección solo al ver a Jesús.",v:true,e:"Tomás dijo que no creería hasta ver y tocar las heridas."},{a:"Abraham nació en Babilonia.",v:false,e:"Abraham nació en Ur de los caldeos (Génesis 11:31)."},{a:"El Apocalipsis fue escrito en la isla de Patmos.",v:true,e:"Juan escribió el Apocalipsis durante su exilio en Patmos."},{a:"Goliat era un guerrero israelita.",v:false,e:"Goliat era un guerrero filisteo de Gat."},{a:"El Padrenuestro aparece en el Evangelio de Mateo.",v:true,e:"El Padrenuestro está en Mateo 6:9-13."},{a:"María Magdalena fue la primera en ver a Jesús resucitado.",v:true,e:"Juan 20:14-17: María Magdalena fue la primera en ver al Resucitado."},{a:"Elías fue llevado al cielo en un carro de fuego.",v:true,e:"2 Reyes 2:11 describe cómo Elías fue arrebatado al cielo."}];
+const CW_SETS=[{words:[{w:"GENESIS",p:"Primer libro de la Biblia",d:"H",r:0,c:0,n:1},{w:"GRACIA",p:"Don inmerecido de Dios",d:"V",r:0,c:0,n:2},{w:"SINAI",p:"Monte de los mandamientos",d:"H",r:2,c:2,n:3},{w:"ISRAEL",p:"Pueblo elegido por Dios",d:"V",r:2,c:4,n:4}]},{words:[{w:"DAVID",p:"Rey que escribió muchos Salmos",d:"H",r:0,c:0,n:1},{w:"BELEN",p:"Ciudad donde nació Jesús",d:"V",r:0,c:4,n:2},{w:"ADAN",p:"Primer hombre según Génesis",d:"H",r:2,c:0,n:3},{w:"EDEN",p:"Jardín donde vivió Adán",d:"V",r:2,c:3,n:4}]},{words:[{w:"PABLO",p:"Apóstol que más cartas escribió",d:"H",r:0,c:0,n:1},{w:"PEDRO",p:"Apóstol sobre quien se fundó la Iglesia",d:"V",r:0,c:2,n:2},{w:"AMOS",p:"Profeta pastor del AT",d:"H",r:4,c:1,n:3}]},{words:[{w:"JORDAN",p:"Río donde fue bautizado Jesús",d:"H",r:0,c:0,n:1},{w:"JONAS",p:"Profeta tragado por un pez",d:"V",r:0,c:3,n:2},{w:"ANGEL",p:"Mensajero celestial",d:"H",r:2,c:1,n:3}]}];
+const STUDY_TOPICS=["La fe y las obras","El perdón y la gracia","La creación","El amor de Dios","La oración","Los Diez Mandamientos","La resurrección","El Espíritu Santo","Los Salmos de David","Las parábolas de Jesús","La sabiduría de Salomón","El Apocalipsis"];
+const LOCAL_STUDIES={"La fe y las obras":"📖 INTRODUCCIÓN\nFe y obras son dos pilares inseparables. Pablo y Santiago se complementan.\n\n✦ ENSEÑANZA PRINCIPAL\n• Pablo: somos justificados por la fe, no por la Ley.\n• Santiago: la fe sin obras está muerta.\n• No es 'fe O obras' sino 'fe QUE produce obras'.\n\n📜 VERSÍCULOS CLAVE\n'Por gracia habéis sido salvados por medio de la fe.' (Efesios 2:8)\n'La fe, si no tiene obras, es muerta en sí misma.' (Santiago 2:17)\n\n🙏 APLICACIÓN PRÁCTICA\nBusca hoy una oportunidad concreta de expresar tu fe en acción.","El perdón y la gracia":"📖 INTRODUCCIÓN\nEl perdón es el corazón del Evangelio.\n\n✦ ENSEÑANZA PRINCIPAL\n• La gracia es amor inmerecido — no lo ganamos, lo recibimos.\n• El perdón divino es completo: 'tan lejos como el oriente del occidente'.\n• Estamos llamados a perdonar como hemos sido perdonados.\n\n📜 VERSÍCULOS CLAVE\n'Si confesamos nuestros pecados, él es fiel y justo para perdonarnos.' (1 Juan 1:9)\n'Perdonadnos nuestras deudas, como nosotros perdonamos.' (Mateo 6:12)\n\n🙏 APLICACIÓN PRÁCTICA\n¿Hay alguien a quien necesitas perdonar? El perdón te libera a ti.","La creación":"📖 INTRODUCCIÓN\nGénesis 1-2 nos da dos relatos complementarios que revelan a Dios.\n\n✦ ENSEÑANZA PRINCIPAL\n• Dios creó por amor y voluntad, no por necesidad.\n• El hombre fue creado 'a imagen y semejanza de Dios' (imago Dei).\n• La creación es buena: 'y vio Dios que era muy bueno' (Gn 1:31).\n\n📜 VERSÍCULOS CLAVE\n'En el principio creó Dios los cielos y la tierra.' (Génesis 1:1)\n'Creó, pues, Dios al ser humano a imagen suya.' (Génesis 1:27)\n\n🙏 APLICACIÓN PRÁCTICA\nAl contemplar la naturaleza hoy, recuerda que es obra de Dios.","El amor de Dios":"📖 INTRODUCCIÓN\nNingún tema es más central que el amor de Dios — eterno, fiel e incondicional.\n\n✦ ENSEÑANZA PRINCIPAL\n• El amor de Dios no depende de nuestro desempeño: 'nos amó primero'.\n• La máxima expresión es la encarnación y la cruz (Juan 3:16).\n• Nada puede separarnos de ese amor (Romanos 8:38-39).\n\n📜 VERSÍCULOS CLAVE\n'Porque tanto amó Dios al mundo que dio a su Hijo unigénito.' (Juan 3:16)\n'Dios es amor, y el que permanece en amor permanece en Dios.' (1 Juan 4:16)\n\n🙏 APLICACIÓN PRÁCTICA\nLee hoy Romanos 8:31-39 lentamente. Recibe ese amor como algo personal."};
+const HOME_STUDIES=[{t:"La Fe que Mueve Montañas",p:"Jesús: 'Si tuviereis fe como un grano de mostaza…' La fe bíblica es confianza activa en Dios. (Mt 17:20)"},{t:"El Sermón del Monte",p:"Mateo 5-7: Las Bienaventuranzas y el Padrenuestro — la Carta Magna del Reino de Dios."},{t:"Salmos: La Oración de Israel",p:"150 poemas que cubren toda la gama emocional. El Salmo 23 expresa confianza total en Dios."},{t:"La Creación y el Hombre",p:"Génesis 1-2: Dios creó al hombre 'a su imagen y semejanza' (imago Dei) — dignidad única."}];
+
+/* ══════════════════════ ESTADO ══════════════════════ */
+function ld(k,d=null){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch{return d;}}
+function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch{}}
+let ST={readBooks:ld('bjRead',[]),lastBook:ld('bjLast',null),comments:ld('bjComments',[]),notifsOn:ld('bjNotifs',false),notifTime:ld('bjNotifTime','07:00'),apiKey:ld('bjKey',''),theme:ld('bjTheme','dark'),customRadio:ld('bjRadio',[])};
+
+/* ══ PWA — Service Worker ══ */
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>{
+    navigator.serviceWorker.register('./sw.js').then(reg=>{
+      console.log('[PWA] Service Worker registrado:', reg.scope);
+      reg.addEventListener('updatefound',()=>{
+        const nw=reg.installing;
+        nw.addEventListener('statechange',()=>{
+          if(nw.state==='installed'&&navigator.serviceWorker.controller){
+            toast("Actualización disponible","Recarga para obtener la nueva versión 🔄");
+          }
+        });
+      });
+    }).catch(err=>console.warn('[PWA] SW error:', err));
+  });
+}
+
+/* ══ PWA — Install Prompt ══ */
+let deferredPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault(); deferredPrompt=e;
+  setTimeout(()=>document.getElementById('install-banner').classList.add('show'), 3000);
+});
+window.addEventListener('appinstalled',()=>{
+  document.getElementById('install-banner').classList.remove('show');
+  toast("¡App instalada! 🎉","Ya puedes abrirla desde tu pantalla de inicio");
+  deferredPrompt=null;
+});
+function installPWA(){
+  if(deferredPrompt){deferredPrompt.prompt();deferredPrompt.userChoice.then(()=>{deferredPrompt=null;document.getElementById('install-banner').classList.remove('show');});}
+  else{toast("Instalar app","En Chrome: menú ⋮ → 'Añadir a pantalla de inicio'");}
+}
+function dismissInstall(){document.getElementById('install-banner').classList.remove('show');}
+
+/* ══ PWA — Offline detection ══ */
+function updateOnline(){
+  const badge=document.getElementById('offline-badge');
+  if(!navigator.onLine){badge.classList.add('show');toast("📵 Sin conexión","La app funciona offline con contenido guardado");}
+  else badge.classList.remove('show');
+}
+window.addEventListener('online', updateOnline);
+window.addEventListener('offline', updateOnline);
+
+/* ══ SPLASH ══ */
+function closeSplash(){
+  const s=document.getElementById('splash');s.style.opacity='0';
+  setTimeout(()=>{s.style.display='none';initApp();},800);
+}
+function initApp(){
+  applyTheme(ST.theme);renderDailyVerse();renderBooks();renderHomeStudies();
+  renderProgress();renderComments();renderTopics();renderRadio();
+  scheduleNotifs();refreshBadge();updateOnline();
+  if(ST.apiKey){document.getElementById('apikey-input').value=ST.apiKey;document.getElementById('apikey-input2').value=ST.apiKey;}
+  setTimeout(()=>toast("¡Bienvenido! 🙏","Que la Palabra de Dios ilumine tu día."),600);
+  setTimeout(()=>toast("📖 Recordatorio","¿Ya dedicaste tiempo a leer la Biblia hoy?"),12000);
+}
+
+/* ══ THEME ══ */
+function applyTheme(t){document.documentElement.setAttribute('data-theme',t);document.getElementById('theme-btn').textContent=t==='dark'?'☀️':'🌙';}
+function toggleTheme(){ST.theme=ST.theme==='dark'?'light':'dark';sv('bjTheme',ST.theme);applyTheme(ST.theme);}
+
+/* ══ TOAST ══ */
+function toast(title,body){
+  const c=document.getElementById('toast-wrap');const t=document.createElement('div');t.className='toast';
+  t.innerHTML=`<b>✝ ${title}</b><span>${body}</span>`;t.onclick=()=>t.remove();c.appendChild(t);
+  setTimeout(()=>t.remove(),5100);
+}
+
+/* ══ API KEY ══ */
+function saveKey(field){
+  const v=document.getElementById(field===0?'apikey-input':'apikey-input2').value.trim();
+  ST.apiKey=v;sv('bjKey',v);document.getElementById(field===0?'apikey-input2':'apikey-input').value=v;
+  refreshBadge();toast(v?"🔑 API Key guardada":"🔑 Key eliminada",v?"IA activada ✓":"Usando banco local");
+}
+function refreshBadge(){
+  const b=document.getElementById('ai-badge');if(!b)return;
+  b.innerHTML=ST.apiKey?'<span class="ai-badge ai-on">✓ IA Activa — Claude responderá personalizadamente</span>':'<span class="ai-badge ai-off">📚 Banco local activo — agrega API Key para IA</span>';
+}
+function apiHdr(){return{"Content-Type":"application/json","x-api-key":ST.apiKey,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"};}
+
+/* ══ NOTIFICACIONES ══ */
+function toggleNotif(){
+  if(!ST.notifsOn){const t=prompt("¿A qué hora quieres el recordatorio?\n(HH:MM, ej: 07:00)","07:00");
+    if(t&&/^\d{2}:\d{2}$/.test(t)){ST.notifsOn=true;ST.notifTime=t;sv('bjNotifs',true);sv('bjNotifTime',t);document.getElementById('notif-lbl').textContent='ON';toast("Recordatorio activado","Te avisaré a las "+t+" 📖");renderRemind();if('Notification' in window)Notification.requestPermission();}
+  }else{ST.notifsOn=false;sv('bjNotifs',false);document.getElementById('notif-lbl').textContent='Notif.';toast("Recordatorio desactivado","");renderRemind();}
+}
+function renderRemind(){document.getElementById('remind-display').innerHTML=ST.notifsOn?`🔔 Recordatorio de lectura diaria: <b style="color:var(--gold)">${ST.notifTime}</b>`:'🔕 Sin recordatorios activos.';}
+function scheduleNotifs(){
+  document.getElementById('notif-lbl').textContent=ST.notifsOn?'ON':'Notif.';renderRemind();
+  setInterval(()=>{if(!ST.notifsOn)return;const n=new Date(),hm=n.getHours().toString().padStart(2,'0')+':'+n.getMinutes().toString().padStart(2,'0');if(hm===ST.notifTime){const v=getTodayVerse();toast("📖 Hora de leer la Biblia",v.v.substring(0,70)+'… ('+v.r+')');if('Notification' in window&&Notification.permission==='granted')new Notification('✝ Biblia de Jerusalén',{body:'Hora de leer: '+v.r});}},60000);
+}
+
+/* ══ VERSÍCULO ══ */
+function getTodayVerse(){const d=new Date().getDate()+new Date().getMonth()*30;return VERSES[d%VERSES.length];}
+function renderDailyVerse(){const v=getTodayVerse();document.getElementById('dv-text').textContent='"'+v.v+'"';document.getElementById('dv-ref').textContent='— '+v.r;}
+
+/* ══ PROGRESO ══ */
+function renderProgress(){
+  const n=ST.readBooks.length,total=73,pct=Math.round(n/total*100);
+  document.getElementById('prog-fill').style.width=pct+'%';document.getElementById('prog-txt').textContent=n+' de '+total+' libros ('+pct+'%)';
+  document.getElementById('prog-chip').textContent=pct+'%';document.getElementById('last-lbl').textContent=ST.lastBook||'Ninguno';
+}
+function goToLastRead(){if(ST.lastBook){openBook(ST.lastBook);sTab('books',document.querySelectorAll('.tab-btn')[1]);}else toast("Sin historial","Lee un libro primero 📖");}
+
+/* ══ HOME STUDIES ══ */
+function renderHomeStudies(){document.getElementById('home-studies').innerHTML=HOME_STUDIES.map(s=>`<div class="study-card" onclick="setStudyTopic('${s.t}')"><h4>✦ ${s.t}</h4><p>${s.p}</p></div>`).join('');}
+
+/* ══ LIBROS ══ */
+function renderBooks(){
+  document.getElementById('at-grid').innerHTML=AT.map(b=>`<button class="book-btn ${ST.readBooks.includes(b)?'read':''}" onclick="openBook('${b.replace(/'/g,"\\'")}')">${b}</button>`).join('');
+  document.getElementById('nt-grid').innerHTML=NT.map(b=>`<button class="book-btn ${ST.readBooks.includes(b)?'read':''}" onclick="openBook('${b.replace(/'/g,"\\'")}')">${b}</button>`).join('');
+}
+
+/* ══ UPLOAD / EPUB / PDF ══ */
+let fileType=null,epubZip=null,epubBase='',epubSpines=[],pdfDoc=null,pdfPage=1,readerFs=17;
+function onDrop(e){e.preventDefault();e.currentTarget.classList.remove('drag');const f=e.dataTransfer.files[0];if(f)processFile(f);}
+function onFileSelect(e){const f=e.target.files[0];if(f)processFile(f);}
+function processFile(f){const n=f.name.toLowerCase();if(!n.endsWith('.epub')&&!n.endsWith('.pdf')){toast("Formato no soportado","Solo .epub o .pdf");return;}document.getElementById('file-name').textContent=f.name;document.getElementById('file-bar').style.display='flex';document.getElementById('upload-zone').style.display='none';if(n.endsWith('.epub'))loadEpub(f);else loadPdf(f);}
+function clearFile(){fileType=null;epubZip=null;epubSpines=[];pdfDoc=null;document.getElementById('file-bar').style.display='none';document.getElementById('upload-zone').style.display='block';document.getElementById('toc-wrap').style.display='none';document.getElementById('toc-list').innerHTML='';document.getElementById('file-input').value='';toast("Archivo quitado","Puedes cargar otro archivo");}
+async function loadEpub(file){toast("Procesando EPUB…","Un momento por favor");try{const ab=await file.arrayBuffer();const zip=await JSZip.loadAsync(ab);epubZip=zip;const containerXml=await zip.file('META-INF/container.xml').async('string');const rootfile=containerXml.match(/full-path="([^"]+)"/)?.[1];if(!rootfile)throw new Error('container.xml no encontrado');epubBase=rootfile.includes('/')?rootfile.substring(0,rootfile.lastIndexOf('/')+1):'';const opfStr=await zip.file(rootfile).async('string');const opf=new DOMParser().parseFromString(opfStr,'application/xml');const manifest={};opf.querySelectorAll('manifest item').forEach(it=>{manifest[it.getAttribute('id')]=it.getAttribute('href');});const spineIds=[...opf.querySelectorAll('spine itemref')].map(ir=>ir.getAttribute('idref'));const tocLabels=await extractTocLabels(zip,opf,epubBase);epubSpines=spineIds.map((id,i)=>({id,href:manifest[id]||'',label:tocLabels[manifest[id]]||tocLabels[id]||`Sección ${i+1}`})).filter(s=>s.href);fileType='epub';renderToc();toast("EPUB cargado ✓",`${epubSpines.length} secciones encontradas`);}catch(err){toast("Error al cargar EPUB","Verifica que sea un archivo válido");console.error(err);}}
+async function extractTocLabels(zip,opf,base){const labels={};try{const ncxId=opf.querySelector('spine')?.getAttribute('toc');const ncxHref=ncxId&&opf.querySelector(`manifest item[id="${ncxId}"]`)?.getAttribute('href');const ncxFile=ncxHref&&zip.file(base+ncxHref);if(ncxFile){const ncx=new DOMParser().parseFromString(await ncxFile.async('string'),'application/xml');ncx.querySelectorAll('navPoint').forEach(np=>{const src=np.querySelector('content')?.getAttribute('src')?.split('#')[0];const lbl=np.querySelector('navLabel text')?.textContent?.trim();if(src&&lbl)labels[src]=lbl;});if(Object.keys(labels).length)return labels;}}catch(e){}try{const navItem=opf.querySelector('manifest item[properties~="nav"]');const navHref=navItem?.getAttribute('href');if(navHref){const navStr=await zip.file(base+navHref).async('string');const navDoc=new DOMParser().parseFromString(navStr,'text/html');navDoc.querySelectorAll('nav a').forEach(a=>{const href=a.getAttribute('href')?.split('#')[0];if(href)labels[href]=a.textContent.trim();});}}catch(e){}return labels;}
+function renderToc(){const wrap=document.getElementById('toc-wrap');const list=document.getElementById('toc-list');if(!epubSpines.length){wrap.style.display='none';return;}wrap.style.display='block';list.innerHTML=epubSpines.map((s,i)=>`<div class="toc-item" onclick="openEpubSection(${i})">${s.label}</div>`).join('');}
+async function openEpubSection(idx){const spine=epubSpines[idx];if(!spine)return;document.querySelectorAll('.toc-item').forEach((el,i)=>el.classList.toggle('act',i===idx));ST.lastBook=spine.label;sv('bjLast',spine.label);document.getElementById('last-lbl').textContent=spine.label;openRdrFrame(spine.label);showSpin(true);try{const path=epubBase+spine.href;const file=epubZip.file(path)||epubZip.file(spine.href);if(!file)throw new Error('Sección no encontrada: '+path);const html=await file.async('string');const doc=new DOMParser().parseFromString(html,'text/html');doc.querySelectorAll('script,link[rel="stylesheet"]').forEach(el=>el.remove());const body=doc.body||doc.documentElement;const rdrBody=document.getElementById('rdr-body');rdrBody.style.fontSize=readerFs+'px';rdrBody.innerHTML=`<div style="max-width:680px;margin:0 auto;">${body.innerHTML}</div><button onclick="markCurrentRead()" style="display:block;margin:18px auto 26px;padding:9px 26px;border-radius:8px;background:linear-gradient(135deg,var(--gold-d),var(--gold));color:#1a0f00;font-family:'Cinzel Decorative',serif;font-size:.74rem;border:none;cursor:pointer;">✓ Marcar como leído</button>`;rdrBody.scrollTop=0;document.getElementById('pdf-nav').style.display='none';}catch(err){document.getElementById('rdr-body').innerHTML=`<div style="padding:22px;color:var(--red);">Error al cargar la sección.<br><small>${err.message}</small></div>`;}showSpin(false);}
+async function loadPdf(file){toast("Procesando PDF…","Un momento por favor");try{if(typeof pdfjsLib==='undefined')throw new Error('PDF.js no cargado');pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';const ab=await file.arrayBuffer();pdfDoc=await pdfjsLib.getDocument({data:ab}).promise;fileType='pdf';pdfPage=1;toast("PDF cargado ✓",`${pdfDoc.numPages} páginas`);const wrap=document.getElementById('toc-wrap');const list=document.getElementById('toc-list');wrap.style.display='block';const outline=await pdfDoc.getOutline();if(outline&&outline.length){window._pdfOutline=outline;list.innerHTML=outline.slice(0,60).map((item,i)=>`<div class="toc-item" onclick="openPdfOutline(${i})">${item.title}</div>`).join('');}else{const pages=Math.min(pdfDoc.numPages,60);list.innerHTML=Array.from({length:pages},(_,i)=>`<div class="toc-item" onclick="openPdfPage(${i+1})">Página ${i+1}</div>`).join('');}openPdfPage(1);}catch(err){toast("Error al cargar PDF","Verifica que sea un archivo válido");console.error(err);}}
+async function openPdfPage(n){if(!pdfDoc)return;n=Math.max(1,Math.min(n,pdfDoc.numPages));pdfPage=n;openRdrFrame(`Página ${n} / ${pdfDoc.numPages}`);showSpin(true);document.getElementById('rdr-body').innerHTML='<div id="pdf-cw" style="text-align:center;padding:8px;"></div>';document.getElementById('pdf-nav').style.display='flex';document.getElementById('pdf-info').textContent=`Pág ${n} / ${pdfDoc.numPages}`;try{const page=await pdfDoc.getPage(n);const vp=page.getViewport({scale:window.devicePixelRatio>1?1.6:1.3});const canvas=document.createElement('canvas');canvas.width=vp.width;canvas.height=vp.height;canvas.style.maxWidth='100%';await page.render({canvasContext:canvas.getContext('2d'),viewport:vp}).promise;document.getElementById('pdf-cw').appendChild(canvas);}catch(err){document.getElementById('rdr-body').innerHTML=`<div style="padding:22px;color:var(--red);">Error al renderizar página.</div>`;}showSpin(false);}
+async function openPdfOutline(idx){const item=(window._pdfOutline||[])[idx];if(!item||!pdfDoc)return;try{const dest=typeof item.dest==='string'?await pdfDoc.getDestination(item.dest):item.dest;if(!dest)return;const pageIdx=await pdfDoc.getPageIndex(dest[0]);openPdfPage(pageIdx+1);}catch(e){openPdfPage(1);}}
+function pdfPrev(){if(pdfPage>1)openPdfPage(pdfPage-1);}
+function pdfNext(){if(pdfDoc&&pdfPage<pdfDoc.numPages)openPdfPage(pdfPage+1);}
+function openRdrFrame(title){document.getElementById('rdr-title').textContent=title;document.getElementById('reader').classList.add('open');}
+function closeReader(){document.getElementById('reader').classList.remove('open');}
+function showSpin(on){document.getElementById('rdr-spin').style.display=on?'block':'none';document.getElementById('rdr-body').style.display=on?'none':'block';}
+function chgFont(d){readerFs=Math.max(12,Math.min(26,readerFs+d));document.getElementById('rdr-body').style.fontSize=readerFs+'px';}
+
+/* ══ OPEN BOOK ══ */
+let curBook='';
+function openBook(book){
+  curBook=book;ST.lastBook=book;sv('bjLast',book);
+  if(fileType==='epub'&&epubSpines.length){const norm=s=>s.toLowerCase().replace(/[^a-záéíóúñ0-9]/g,'');const idx=epubSpines.findIndex(s=>norm(s.label).includes(norm(book))||norm(book).includes(norm(s.label)));if(idx>=0){openEpubSection(idx);return;}toast("Sección no encontrada","Usa el índice del archivo para navegar");}
+  if(fileType==='pdf'&&pdfDoc){openPdfPage(pdfPage);return;}
+  const previews={'Génesis':'"En el principio creó Dios los cielos y la tierra." (Gn 1:1)','Juan':'"En el principio era la Palabra." (Jn 1:1)','Salmos':'"El Señor es mi pastor; nada me faltará." (Sal 23:1)','Apocalipsis':'"Yo soy el Alfa y la Omega." (Ap 22:13)','Mateo':'"Dichosos los pobres en espíritu." (Mt 5:3)','Romanos':'"A los que aman a Dios todas las cosas les ayudan a bien." (Rm 8:28)'};
+  const test=AT.includes(book)?'Antiguo Testamento':'Nuevo Testamento';
+  document.getElementById('rdr-body').innerHTML=`<div style="text-align:center;padding:28px 18px;"><div style="font-size:2.4rem;margin-bottom:9px;">📖</div><div style="font-family:'Cinzel Decorative',serif;font-size:1rem;color:var(--gold);margin-bottom:4px;">${book}</div><div style="font-size:.7rem;color:var(--txt3);margin-bottom:16px;">${test}</div>${previews[book]?`<div style="max-width:300px;margin:0 auto 16px;background:var(--card-bg);border:1px solid var(--card-br);border-radius:9px;padding:13px;font-style:italic;font-size:.88rem;color:var(--txt);line-height:1.7;">${previews[book]}</div>`:''}<div style="font-size:.8rem;color:var(--txt2);line-height:1.7;max-width:280px;margin:0 auto;"><b style="color:var(--gold);">📂 Carga tu EPUB o PDF</b><br>en la pestaña Libros para leer el texto completo.</div></div><button onclick="markCurrentRead()" style="display:block;margin:10px 18px 22px;padding:10px;border-radius:8px;background:linear-gradient(135deg,var(--gold-d),var(--gold));color:#1a0f00;font-family:'Cinzel Decorative',serif;font-size:.76rem;border:none;cursor:pointer;width:calc(100% - 36px);">✓ Marcar "${book}" como leído</button>`;
+  openRdrFrame(book);document.getElementById('pdf-nav').style.display='none';
+}
+function markCurrentRead(){if(curBook&&!ST.readBooks.includes(curBook)){ST.readBooks.push(curBook);sv('bjRead',ST.readBooks);renderProgress();renderBooks();toast("¡Libro completado! 🎉","Has terminado: "+curBook);}else if(curBook){toast("Ya marcado","Este libro ya está leído ✓");}closeReader();}
+
+/* ══ TABS ══ */
+function sTab(id,btn){document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));document.getElementById('tab-'+id).classList.add('active');btn.classList.add('active');}
+function gTab(id,btn){document.querySelectorAll('.gpanel').forEach(p=>p.classList.remove('active'));document.querySelectorAll('.gtab').forEach(b=>b.classList.remove('active'));document.getElementById('gp-'+id).classList.add('active');btn.classList.add('active');if(id==='cw'&&!cwBuilt){cwBuilt=true;buildCW();}}
+
+/* ══ ESTUDIO ══ */
+function renderTopics(){document.getElementById('topic-grid').innerHTML=STUDY_TOPICS.map(t=>`<div class="topic-chip" onclick="setStudyTopic('${t}')">${t}</div>`).join('');}
+function setStudyTopic(t){document.getElementById('study-q').value=t;sTab('study',document.querySelectorAll('.tab-btn')[2]);runStudy();}
+async function runStudy(){const q=document.getElementById('study-q').value.trim();if(!q){toast("Sin pregunta","Escribe un tema primero");return;}const res=document.getElementById('study-result');if(!ST.apiKey){typeWriter(res,LOCAL_STUDIES[q]||localFallback(q));return;}res.innerHTML='<span class="ai-typing" style="color:var(--gold);">Consultando las Escrituras…</span>';try{const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:apiHdr(),body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:1000,system:`Eres un estudioso bíblico experto en la Biblia de Jerusalén. Responde en español de forma didáctica:\n📖 INTRODUCCIÓN\n✦ ENSEÑANZA PRINCIPAL\n📜 VERSÍCULOS CLAVE\n🙏 APLICACIÓN PRÁCTICA`,messages:[{role:"user",content:"Estudio bíblico sobre: "+q}]})});if(!r.ok)throw new Error('HTTP '+r.status);const d=await r.json();typeWriter(res,d.content?.[0]?.text||"Sin respuesta.");}catch(e){typeWriter(res,LOCAL_STUDIES[q]||localFallback(q));toast("Usando banco local","Verifica tu API key");}}
+function localFallback(q){return `📖 INTRODUCCIÓN\nEste es un tema profundo de las Escrituras.\n\n✦ ENSEÑANZA PRINCIPAL\n• La Biblia aborda "${q}" en múltiples libros.\n• El AT sienta las bases y el NT las cumple en Cristo.\n\n📜 VERSÍCULOS CLAVE\n"La palabra de Dios es viva y eficaz." (Hebreos 4:12)\n"Toda Escritura es inspirada por Dios." (2 Timoteo 3:16)\n\n🙏 APLICACIÓN PRÁCTICA\nBusca en tu Biblia los pasajes relacionados.\n💡 Agrega una API Key para estudios personalizados con IA.`;}
+function typeWriter(el,text){el.textContent='';let i=0;const t=setInterval(()=>{el.textContent+=text[i]||'';i++;if(i>=text.length)clearInterval(t);},10);}
+
+/* ══ QUIZ ══ */
+let qScore=0,qTotal=0,qAns=null,qUsed=[];
+async function loadQ(){const qEl=document.getElementById('qq'),opts=document.getElementById('qo'),exp=document.getElementById('qe'),nxt=document.getElementById('qnext');exp.style.display='none';nxt.style.display='none';opts.innerHTML='';qAns=null;if(ST.apiKey){qEl.textContent='⏳ Generando pregunta con IA…';try{const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:apiHdr(),body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:500,system:`Genera trivia bíblica en español. SOLO JSON sin backticks:\n{"pregunta":"texto","opciones":["A","B","C","D"],"correcta":0,"explicacion":"texto"}`,messages:[{role:"user",content:"Dame una pregunta de trivia bíblica"}]})});if(!r.ok)throw new Error('HTTP '+r.status);const d=await r.json();const q=JSON.parse((d.content?.[0]?.text||'{}').replace(/```json|```/g,'').trim());qAns=q.correcta;qEl.textContent=q.pregunta;opts.innerHTML=q.opciones.map((o,i)=>`<button class="qopt" onclick="ansQ(${i},this)">${o}</button>`).join('');exp.textContent=q.explicacion||'';return;}catch(e){toast("IA no disponible","Usando banco local");}}if(qUsed.length>=QUIZ_BANK.length)qUsed=[];const avail=QUIZ_BANK.map((_,i)=>i).filter(i=>!qUsed.includes(i));const idx=avail[Math.floor(Math.random()*avail.length)];qUsed.push(idx);const q=QUIZ_BANK[idx];qAns=q.c;qEl.textContent=q.q;opts.innerHTML=q.ops.map((o,i)=>`<button class="qopt" onclick="ansQ(${i},this)">${o}</button>`).join('');exp.textContent=q.e;}
+function ansQ(idx,btn){if(qAns===null)return;qTotal++;document.querySelectorAll('.qopt').forEach(o=>o.classList.add('dis'));if(idx===qAns){btn.classList.add('ok2');qScore++;toast("¡Correcto! 🎉","");}else{btn.classList.add('no2');document.querySelectorAll('.qopt')[qAns].classList.add('ok2');toast("Incorrecto 📖","Lee la explicación");}document.getElementById('qe').style.display='block';document.getElementById('qnext').style.display='block';document.getElementById('qs').textContent=qScore;document.getElementById('qt').textContent=qTotal;}
+function nextQ(){loadQ();}
+
+/* ══ V/F ══ */
+let vfScore=0,vfTotal=0,vfCur=null,vfUsed=[];
+async function loadVF(){const qEl=document.getElementById('vfq'),fb=document.getElementById('vffb'),nxt=document.getElementById('vfnxt');fb.style.display='none';nxt.style.display='none';vfCur=null;document.getElementById('vf-t').classList.remove('dis');document.getElementById('vf-f').classList.remove('dis');if(ST.apiKey){qEl.textContent='⏳ Generando afirmación…';try{const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:apiHdr(),body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:350,system:`Genera afirmaciones bíblicas V/F en español. SOLO JSON sin backticks:\n{"afirmacion":"texto","esVerdadero":true,"explicacion":"por qué"}`,messages:[{role:"user",content:"Dame una afirmación bíblica V o F"}]})});if(!r.ok)throw new Error('HTTP '+r.status);const d=await r.json();vfCur=JSON.parse((d.content?.[0]?.text||'{}').replace(/```json|```/g,'').trim());qEl.textContent=vfCur.afirmacion;return;}catch(e){toast("IA no disponible","Usando banco local");}}if(vfUsed.length>=VF_BANK.length)vfUsed=[];const avail=VF_BANK.map((_,i)=>i).filter(i=>!vfUsed.includes(i));const item=VF_BANK[avail[Math.floor(Math.random()*avail.length)]];vfUsed.push(VF_BANK.indexOf(item));vfCur={afirmacion:item.a,esVerdadero:item.v,explicacion:item.e};qEl.textContent=item.a;}
+function ansVF(ans){if(!vfCur)return;vfTotal++;const ok=(ans===vfCur.esVerdadero);const fb=document.getElementById('vffb');fb.className='vf-fb '+(ok?'ok':'no');fb.textContent=(ok?'✓ ¡Correcto! ':'✗ Incorrecto. ')+vfCur.explicacion;fb.style.display='block';document.getElementById('vfnxt').style.display='block';document.getElementById('vf-t').classList.add('dis');document.getElementById('vf-f').classList.add('dis');if(ok)vfScore++;document.getElementById('vfs').textContent=vfScore;document.getElementById('vft').textContent=vfTotal;toast(ok?"¡Correcto! 🎉":"Incorrecto 📖","");vfCur=null;}
+
+/* ══ CRUCIGRAMA ══ */
+let cwBuilt=false;
+function buildCW(){if(ST.apiKey){buildCWAI();return;}renderCW(CW_SETS[Math.floor(Math.random()*CW_SETS.length)].words);}
+async function buildCWAI(){document.getElementById('cw-grid').innerHTML='<div style="padding:13px;color:var(--gold);font-style:italic;">⏳ Generando crucigrama…</div>';document.getElementById('cw-clues').innerHTML='';document.getElementById('cw-res').textContent='';try{const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:apiHdr(),body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:700,system:`Genera crucigrama bíblico 7x7. SOLO JSON sin backticks:\n{"palabras":[{"w":"GENESIS","p":"Primer libro","d":"H","r":0,"c":0,"n":1}]}\nReglas: d=H/V; r,c=0-6; H: c+len<=7; V: r+len<=7; 5 palabras; solo A-Z sin tildes ni Ñ.`,messages:[{role:"user",content:"Crucigrama bíblico 7x7 con 5 palabras"}]})});if(!r.ok)throw new Error('HTTP '+r.status);const d=await r.json();renderCW(JSON.parse((d.content?.[0]?.text||'{}').replace(/```json|```/g,'').trim()).palabras);}catch(e){toast("IA no disponible","Usando crucigrama local");renderCW(CW_SETS[Math.floor(Math.random()*CW_SETS.length)].words);}}
+function renderCW(words){const S=7,grid=Array.from({length:S},()=>Array(S).fill(null)),nums=Array.from({length:S},()=>Array(S).fill(0));(words||[]).forEach(w=>{const key=(w.w||w.palabra||'').toUpperCase();key.split('').forEach((ch,i)=>{const ro=w.d==='H'?w.r:w.r+i,co=w.d==='H'?w.c+i:w.c;if(ro<S&&co<S){grid[ro][co]=ch;if(i===0)nums[ro][co]=w.n;}});});const gEl=document.getElementById('cw-grid');gEl.style.gridTemplateColumns=`repeat(${S},28px)`;gEl.style.gridTemplateRows=`repeat(${S},28px)`;gEl.innerHTML='';for(let r=0;r<S;r++)for(let c=0;c<S;c++){const cell=document.createElement('div');cell.className='cc'+(grid[r][c]?'':' blk');if(grid[r][c]){if(nums[r][c])cell.innerHTML=`<span class="cn">${nums[r][c]}</span>`;const inp=document.createElement('input');inp.maxLength=1;inp.dataset.ans=grid[r][c];inp.setAttribute('autocomplete','off');inp.addEventListener('input',e=>{e.target.value=e.target.value.toUpperCase();});cell.appendChild(inp);}gEl.appendChild(cell);}const h=(words||[]).filter(w=>w.d==='H').map(w=>`<div class="cw-clue"><b>${w.n}.</b> ${w.p}</div>`).join('');const v=(words||[]).filter(w=>w.d==='V').map(w=>`<div class="cw-clue"><b>${w.n}.</b> ${w.p}</div>`).join('');document.getElementById('cw-clues').innerHTML=`<div><h4>→ Horizontal</h4>${h||'—'}</div><div><h4>↓ Vertical</h4>${v||'—'}</div>`;}
+function checkCW(){const cells=document.querySelectorAll('.cc:not(.blk)');let ok=0,total=0;cells.forEach(cell=>{const inp=cell.querySelector('input');if(!inp)return;total++;const correct=(inp.value||'').toUpperCase()===(inp.dataset.ans||'').toUpperCase();if(correct){cell.classList.add('ok2');cell.classList.remove('no2');ok++;}else if(inp.value){cell.classList.add('no2');cell.classList.remove('ok2');}});const pct=total>0?Math.round(ok/total*100):0;const res=document.getElementById('cw-res');if(pct===100){res.innerHTML='<span style="color:#a5d6a7;font-family:\'Cinzel Decorative\',serif;">🎉 ¡Crucigrama completo!</span>';toast("¡Perfecto! 🏆","");}else res.innerHTML=`<span style="color:var(--gold);">${ok}/${total} correctas (${pct}%)</span>`;}
+
+/* ══ COMENTARIOS ══ */
+function saveComment(){const ref=document.getElementById('cm-ref').value.trim();const txt=document.getElementById('cm-txt').value.trim();if(!txt){toast("Vacío","Escribe tu comentario primero");return;}ST.comments.unshift({ref:ref||'Sin referencia',text:txt,date:new Date().toLocaleDateString('es-CO')});sv('bjComments',ST.comments);document.getElementById('cm-ref').value='';document.getElementById('cm-txt').value='';renderComments();toast("Guardado ✦","Tu reflexión fue guardada");}
+function deleteComment(i){ST.comments.splice(i,1);sv('bjComments',ST.comments);renderComments();}
+function renderComments(){const list=document.getElementById('cm-list');if(!ST.comments.length){list.innerHTML='<p style="font-size:.8rem;color:var(--txt3);font-style:italic;padding:9px;">Aún sin comentarios.</p>';return;}list.innerHTML=ST.comments.map((c,i)=>`<div class="ci"><button class="ci-del" onclick="deleteComment(${i})">✕</button><div class="cr">📖 ${c.ref}</div><div class="ct">${c.text}</div><div class="cd">${c.date}</div></div>`).join('');}
+
+/* ══ RADIO ══ */
+let currentRadio=null,allRadioCards=[];
+function renderRadio(){const container=document.getElementById('radio-container');const allStations=[...RADIO_DEFAULT];if(ST.customRadio.length)allStations.push({cat:"Mis Emisoras",list:ST.customRadio});container.innerHTML='';allRadioCards=[];allStations.forEach(group=>{const sec=document.createElement('div');sec.className='radio-section';sec.innerHTML=`<h3>🎵 ${group.cat}</h3><div class="radio-grid" id="rg-${group.cat.replace(/\s/g,'_')}"></div>`;container.appendChild(sec);const grid=sec.querySelector('.radio-grid');group.list.forEach(station=>{const card=document.createElement('div');card.className='radio-card';card.dataset.name=station.n;card.dataset.url=station.url;card.innerHTML=`<div class="rc-logo-fallback">${station.em||'📻'}</div><div class="rc-name">${station.n}</div><div class="rc-loc">📍 ${station.loc}</div><div class="rc-play" id="rc-play-${station.n.replace(/\s/g,'_')}">▶ Tocar</div><div class="equalizer"><div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div></div>`;card.addEventListener('click',()=>playRadio(station,card));grid.appendChild(card);allRadioCards.push({el:card,name:station.n.toLowerCase(),loc:station.loc.toLowerCase()});});});}
+function playRadio(station,card){stopRadio();const audio=document.getElementById('hidden-audio');audio.src=station.url;audio.volume=parseFloat(document.getElementById('pb-vol').value);audio.play().catch(()=>toast("No se pudo reproducir","Verifica la URL o tu conexión"));currentRadio={station,card};card.classList.add('playing');document.getElementById('pb-name').textContent=station.n;document.getElementById('pb-status').textContent='🔴 En vivo · '+station.loc;document.getElementById('pb-logo').textContent=station.em||'📻';document.getElementById('player-bar').classList.add('visible');document.getElementById('tab-radio').style.paddingBottom='80px';toast("▶ Reproduciendo",""+station.n+" — "+station.loc);}
+function stopRadio(){const audio=document.getElementById('hidden-audio');audio.pause();audio.src='';if(currentRadio)currentRadio.card.classList.remove('playing');currentRadio=null;document.getElementById('player-bar').classList.remove('visible');document.getElementById('tab-radio').style.paddingBottom='13px';}
+function setVol(v){document.getElementById('hidden-audio').volume=parseFloat(v);}
+function filterRadio(q){const qn=q.toLowerCase().trim();allRadioCards.forEach(({el,name,loc})=>{el.style.display=(name.includes(qn)||loc.includes(qn)||!qn)?'block':'none';});}
+function addCustomRadio(){const name=document.getElementById('r-name').value.trim();const url=document.getElementById('r-url').value.trim();const loc=document.getElementById('r-loc').value.trim()||'Sin ubicación';const em=document.getElementById('r-emoji').value.trim()||'📻';if(!name||!url){toast("Datos incompletos","Nombre y URL son obligatorios");return;}ST.customRadio.unshift({n:name,loc,url,em});sv('bjRadio',ST.customRadio);document.getElementById('r-name').value='';document.getElementById('r-url').value='';document.getElementById('r-loc').value='';document.getElementById('r-emoji').value='';renderRadio();toast("Emisora agregada ✦",name+" añadida a tus emisoras");}
+</script>
+</body>
+</html>

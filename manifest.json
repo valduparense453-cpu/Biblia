@@ -1,0 +1,48 @@
+{
+  "name": "Biblia de Jerusalén",
+  "short_name": "Biblia",
+  "description": "Tu compañero de lectura y estudio bíblico — Biblia de Jerusalén",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0d0800",
+  "theme_color": "#c9a84c",
+  "orientation": "portrait-primary",
+  "lang": "es",
+  "categories": ["books", "education", "lifestyle"],
+  "icons": [
+    { "src": "icons/icon-72.png",   "sizes": "72x72",   "type": "image/png", "purpose": "any maskable" },
+    { "src": "icons/icon-96.png",   "sizes": "96x96",   "type": "image/png", "purpose": "any maskable" },
+    { "src": "icons/icon-128.png",  "sizes": "128x128", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icons/icon-144.png",  "sizes": "144x144", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icons/icon-152.png",  "sizes": "152x152", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icons/icon-192.png",  "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icons/icon-384.png",  "sizes": "384x384", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icons/icon-512.png",  "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ],
+  "shortcuts": [
+    {
+      "name": "Versículo del Día",
+      "short_name": "Versículo",
+      "description": "Ver el versículo del día",
+      "url": "./index.html#home",
+      "icons": [{ "src": "icons/icon-96.png", "sizes": "96x96" }]
+    },
+    {
+      "name": "Radio Cristiana",
+      "short_name": "Radio",
+      "description": "Escuchar radio cristiana en vivo",
+      "url": "./index.html#radio",
+      "icons": [{ "src": "icons/icon-96.png", "sizes": "96x96" }]
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "icons/screenshot-mobile.png",
+      "sizes": "390x844",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Pantalla principal"
+    }
+  ],
+  "prefer_related_applications": false
+}
